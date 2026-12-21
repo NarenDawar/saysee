@@ -1,0 +1,206 @@
+html,
+body {
+  width: 100%;
+  height: 100%;
+  margin: 0;
+  overflow: hidden;
+  background: transparent;
+  user-select: none;
+}
+
+body {
+  font-family: "Segoe UI Variable Text", "Segoe UI", system-ui, sans-serif;
+  font-size: 13px;
+}
+
+.pill {
+  position: absolute;
+  left: 50%;
+  bottom: 8px;
+  transform: translateX(-50%);
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+  height: 44px;
+  padding: 0 16px 0 12px;
+  border-radius: 999px;
+  background: oklch(0.22 0.01 60 / 0.94);
+  color: oklch(0.96 0.005 60);
+  font-size: 13px;
+  font-weight: 500;
+  line-height: 1;
+  white-space: nowrap;
+  box-shadow:
+    0 6px 20px oklch(0 0 0 / 0.28),
+    0 1px 2px oklch(0 0 0 / 0.3),
+    inset 0 0 0 1px oklch(1 0 0 / 0.10);
+  animation: pill-in 160ms cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+.pill--copy {
+  display: block;
+  width: 340px;
+  height: auto;
+  padding: 12px 14px;
+  border-radius: 14px;
+  white-space: normal;
+}
+
+@keyframes pill-in {
+  from {
+    opacity: 0;
+    transform: translate(-50%, 6px);
+  }
+  to {
+    opacity: 1;
+    transform: translate(-50%, 0);
+  }
+}
+
+.pill-bars {
+  display: inline-flex;
+  align-items: center;
+  gap: 3px;
+  height: 20px;
+}
+
+.pill-bar {
+  display: block;
+  width: 3px;
+  border-radius: 2px;
+  background: oklch(0.72 0.17 35);
+  transition: height 80ms linear;
+}
+
+.pill-bar--thinking {
+  height: 6px;
+  background: oklch(0.75 0.01 60);
+  animation: thinking-wave 900ms ease-in-out infinite alternate;
+}
+
+.pill-bar--thinking:nth-child(1) {
+  animation-delay: 0ms;
+}
+
+.pill-bar--thinking:nth-child(2) {
+  animation-delay: 120ms;
+}
+
+.pill-bar--thinking:nth-child(3) {
+  animation-delay: 240ms;
+}
+
+.pill-bar--thinking:nth-child(4) {
+  animation-delay: 360ms;
+}
+
+.pill-bar--thinking:nth-child(5) {
+  animation-delay: 480ms;
+}
+
+@keyframes thinking-wave {
+  from {
+    opacity: 0.35;
+  }
+  to {
+    opacity: 1;
+  }
+}
+
+.pill-icon {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.pill-icon--ok {
+  color: oklch(0.78 0.14 150);
+}
+
+.pill-icon--error {
+  color: oklch(0.72 0.17 25);
+}
+
+.pill-message {
+  max-width: 300px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.pill-copy-title {
+  font-size: 13px;
+  font-weight: 600;
+  line-height: 1.35;
+}
+
+.pill-copy-text {
+  margin-top: 6px;
+  display: -webkit-box;
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+  font-size: 13px;
+  font-weight: 400;
+  line-height: 1.4;
+}
+
+.pill-copy-actions {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin-top: 10px;
+}
+
+.pill-copy-button {
+  height: 28px;
+  padding: 0 12px;
+  border: none;
+  border-radius: 6px;
+  background: oklch(0.72 0.17 35);
+  color: oklch(0.18 0.01 35);
+  font: inherit;
+  font-size: 13px;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.pill-copy-button:focus-visible,
+.pill-dismiss:focus-visible {
+  outline: 2px solid oklch(0.72 0.17 35);
+  outline-offset: 2px;
+}
+
+.pill-dismiss {
+  width: 28px;
+  height: 28px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  padding: 0;
+  border: none;
+  border-radius: 6px;
+  background: transparent;
+  color: oklch(0.96 0.005 60);
+  cursor: pointer;
+}
+
+.pill-dismiss:hover {
+  background: oklch(1 0 0 / 0.08);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .pill {
+    animation: none;
+    transform: translateX(-50%);
+  }
+
+  .pill-bar {
+    transition: none;
+  }
+
+  .pill-bar--thinking {
+    animation: none;
+    opacity: 0.6;
+  }
+}
