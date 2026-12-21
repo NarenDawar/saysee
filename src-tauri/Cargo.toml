@@ -1,0 +1,52 @@
+[package]
+name = "saysee"
+version = "0.1.0"
+description = "Local push-to-talk dictation that reads the screen it types into"
+authors = ["Saysee contributors"]
+license = "MIT"
+edition = "2024"
+
+[lib]
+name = "saysee_lib"
+crate-type = ["staticlib", "cdylib", "rlib"]
+
+[build-dependencies]
+tauri-build = { version = "2", features = [] }
+
+[dependencies]
+tauri = { version = "2.12", features = ["tray-icon"] }
+serde = { version = "1", features = ["derive"] }
+serde_json = "1"
+tokio = { version = "1.54.1", features = ["rt-multi-thread", "macros", "sync", "fs", "io-util", "time"] }
+tokio-util = "0.7.20"
+futures-util = "0.3.34"
+reqwest = { version = "0.13.5", default-features = false, features = ["stream", "rustls"] }
+sha2 = "0.11.2"
+hex = "0.4.3"
+whisper-rs = "0.16.0"
+cpal = "0.18.2"
+
+[target."cfg(windows)".dependencies]
+windows = { version = "0.62.2", features = [
+  "Win32_Foundation",
+  "Win32_Security",
+  "Win32_System_DataExchange",
+  "Win32_System_LibraryLoader",
+  "Win32_System_Memory",
+  "Win32_System_Ole",
+  "Win32_System_Threading",
+  "Win32_UI_Input_KeyboardAndMouse",
+  "Win32_UI_WindowsAndMessaging",
+] }
+
+[dev-dependencies]
+httpmock = "0.9.0"
+tempfile = "3.27.0"
+tokio = { version = "1.54.1", features = ["test-util"] }
+
+[profile.release]
+codegen-units = 1
+lto = true
+opt-level = 3
+panic = "unwind"
+strip = true
