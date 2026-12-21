@@ -1,8 +1,11 @@
 import React from "react";
 import ReactDOM from "react-dom/client";
+import "../shared/tokens.css";
+import "./settings.css";
+import { Settings } from "./Settings";
 
 ReactDOM.createRoot(document.getElementById("root") as HTMLElement).render(
   <React.StrictMode>
-    <p>settings placeholder</p>
+    <Settings />
   </React.StrictMode>,
 );
