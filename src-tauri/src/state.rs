@@ -6,6 +6,7 @@ use std::sync::{Arc, Mutex};
 use tokio::sync::mpsc::UnboundedSender;
 use tokio_util::sync::CancellationToken;
 
+use crate::context::{CaptureRx, ContextView};
 use crate::dictation::{Event, Phase, Readiness};
 use crate::insert::Target;
 use crate::pill::Pill;
@@ -30,6 +31,8 @@ pub struct AppState {
     pub pill: Pill,
     pub phase: Mutex<Phase>,
     pub target: Mutex<Option<Target>>,
+    pub context: Mutex<Option<CaptureRx>>,
+    pub last_context: Mutex<Option<ContextView>>,
     pub download: Mutex<Option<DownloadJob>>,
     pub events: UnboundedSender<Event>,
 }

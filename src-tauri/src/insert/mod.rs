@@ -4,12 +4,15 @@ pub mod win;
 
 use serde::Serialize;
 
+use crate::context::ElementId;
+
 #[derive(Debug, Clone, PartialEq, Eq, Default)]
 pub struct Target {
     pub foreground: isize,
     pub focus: isize,
     pub process_name: String,
     pub elevated: bool,
+    pub element: Option<ElementId>,
 }
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize)]
@@ -29,6 +32,12 @@ pub enum Method {
 
 pub fn choose(at_start: &Target, now: &Target, type_processes: &[String]) -> Method {
     if now.foreground != at_start.foreground || now.focus != at_start.focus {
+        return Method::Overlay(OverlayReason::FocusMoved);
+    }
+    if let (Some(start), Some(now)) = (&at_start.element, &now.element)
+        && start.is_edit
+        && start.runtime_id != now.runtime_id
+    {
         return Method::Overlay(OverlayReason::FocusMoved);
     }
     if at_start.elevated {
@@ -138,7 +147,15 @@ mod tests {
             focus,
             process_name: process.to_owned(),
             elevated,
+            element: None,
         }
+    }
+
+    fn element(runtime_id: &[i32], is_edit: bool) -> Option<ElementId> {
+        Some(ElementId {
+            runtime_id: runtime_id.to_vec(),
+            is_edit,
+        })
     }
 
     #[test]
@@ -189,6 +206,53 @@ mod tests {
             choose(&start, &now, &["code.exe".to_owned()]),
             Method::Paste
         );
+    }
+
+    #[test]
+    fn choose_same_element_pastes() {
+        let mut start = target(1, 10, "notepad.exe", false);
+        start.element = element(&[1, 2], true);
+        let mut now = start.clone();
+        now.element = element(&[1, 2], true);
+        assert_eq!(choose(&start, &now, &[]), Method::Paste);
+    }
+
+    #[test]
+    fn choose_different_element_after_edit_is_overlay() {
+        let mut start = target(1, 10, "notepad.exe", false);
+        start.element = element(&[1, 2], true);
+        let mut now = start.clone();
+        now.element = element(&[1, 3], true);
+        assert_eq!(
+            choose(&start, &now, &[]),
+            Method::Overlay(OverlayReason::FocusMoved)
+        );
+    }
+
+    #[test]
+    fn choose_different_element_after_non_edit_pastes() {
+        let mut start = target(1, 10, "notepad.exe", false);
+        start.element = element(&[1, 2], false);
+        let mut now = start.clone();
+        now.element = element(&[1, 3], false);
+        assert_eq!(choose(&start, &now, &[]), Method::Paste);
+    }
+
+    #[test]
+    fn choose_missing_now_element_pastes() {
+        let mut start = target(1, 10, "notepad.exe", false);
+        start.element = element(&[1, 2], true);
+        let mut now = start.clone();
+        now.element = None;
+        assert_eq!(choose(&start, &now, &[]), Method::Paste);
+    }
+
+    #[test]
+    fn choose_missing_start_element_pastes() {
+        let start = target(1, 10, "notepad.exe", false);
+        let mut now = start.clone();
+        now.element = element(&[1, 3], true);
+        assert_eq!(choose(&start, &now, &[]), Method::Paste);
     }
 
     #[test]

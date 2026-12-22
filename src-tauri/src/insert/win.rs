@@ -106,6 +106,7 @@ pub fn capture_target() -> Target {
             focus: focus.0 as isize,
             process_name,
             elevated,
+            element: None,
         }
     }
 }
@@ -243,7 +244,10 @@ fn type_text(text: &str) -> Result<(), String> {
 }
 
 pub fn insert(text: &str, at_start: &Target, type_processes: &[String]) -> Method {
-    let now = capture_target();
+    let mut now = capture_target();
+    if at_start.element.is_some() {
+        now.element = crate::context::uia::focused_element(Duration::from_millis(100));
+    }
     let method = choose(at_start, &now, type_processes);
     match method {
         Method::Paste => {
