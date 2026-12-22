@@ -212,7 +212,10 @@ async fn run_effect(app: &AppHandle, effect: Effect) {
                                 voice::model::path(&state.models_dir, model),
                             )
                         };
-                        let result = transcriber.transcribe(model_path, samples).await;
+                        let result = transcriber
+                            .transcribe(model_path, samples, Vec::new())
+                            .await
+                            .map(|t| t.text);
                         let _ = handle.state::<AppState>().events.send(Event::Transcribed(result));
                     });
                     return;

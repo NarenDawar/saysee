@@ -8,6 +8,7 @@ use std::sync::Mutex;
 use std::sync::Once;
 use std::sync::atomic::{AtomicBool, Ordering};
 use std::time::{Duration, Instant};
+use crate::voice::prompt::{MAX_TERMS, MAX_TOKENS, fit, is_echo};
 use whisper_rs::{FullParams, SamplingStrategy, WhisperContext, WhisperContextParameters};
 
 /// How long the model may sit unused before it is unloaded.
@@ -30,6 +31,13 @@ const MSG_LOAD_FAILED: &str =
     "Saysee couldn't open the speech model. Try downloading it again in Settings.";
 const MSG_RUN_FAILED: &str = "Saysee couldn't turn that into text.";
 
+/// What a transcription produced. Never derives `Debug`: it holds speech text.
+#[derive(Clone, PartialEq, Eq)]
+pub struct Transcript {
+    pub text: String,
+    pub prompt_terms: usize,
+}
+
 struct Loaded {
     ctx: WhisperContext,
     path: PathBuf,
@@ -49,14 +57,20 @@ impl Transcriber {
         self: &Arc<Self>,
         model_path: PathBuf,
         samples: Vec<f32>,
-    ) -> Result<String, String> {
+        terms: Vec<String>,
+    ) -> Result<Transcript, String> {
         if is_too_quiet(&samples) {
-            return Ok(String::new());
+            return Ok(Transcript {
+                text: String::new(),
+                prompt_terms: 0,
+            });
         }
         install_logging();
         let this = Arc::clone(self);
         let path = model_path.clone();
-        let out = tokio::task::spawn_blocking(move || this.transcribe_blocking(&path, &samples))
+        let out = tokio::task::spawn_blocking(move || {
+            this.transcribe_blocking(&path, &samples, &terms)
+        })
             .await
             .map_err(|e| {
                 crate::log_error!("speech transcription task failed: {e}");
@@ -76,7 +90,12 @@ impl Transcriber {
         self.loaded.lock().unwrap_or_else(|e| e.into_inner()).take();
     }
 
-    fn transcribe_blocking(&self, model_path: &Path, samples: &[f32]) -> Result<String, String> {
+    fn transcribe_blocking(
+        &self,
+        model_path: &Path,
+        samples: &[f32],
+        terms: &[String],
+    ) -> Result<Transcript, String> {
         let mut slot = self.loaded.lock().unwrap_or_else(|e| e.into_inner());
         if slot.as_ref().is_none_or(|l| l.path != model_path) {
             match WhisperContext::new_with_params(model_path, WhisperContextParameters::default()) {
@@ -97,6 +116,19 @@ impl Transcriber {
             }
         }
         let loaded = slot.as_mut().expect("loaded above");
+        let mut prompt_tokens = Vec::new();
+        let mut prompt_terms = 0usize;
+        if !terms.is_empty() {
+            let (prompt, n) = fit(terms, MAX_TERMS, MAX_TOKENS, |s| {
+                loaded.ctx.tokenize(s, 512).ok().map(|t| t.len())
+            });
+            if n > 0
+                && let Ok(tokens) = loaded.ctx.tokenize(&prompt, 512)
+            {
+                prompt_tokens = tokens;
+                prompt_terms = n;
+            }
+        }
         let mut params = FullParams::new(SamplingStrategy::Greedy { best_of: 1 });
         params.set_language(Some("en"));
         params.set_translate(false);
@@ -112,8 +144,12 @@ impl Transcriber {
         params.set_print_progress(false);
         params.set_print_realtime(false);
         params.set_print_timestamps(false);
+        // `set_initial_prompt` leaks its string, so pass tokens instead.
+        if !prompt_tokens.is_empty() {
+            params.set_tokens(&prompt_tokens);
+        }
 
-        let run = (|| -> Result<String, whisper_rs::WhisperError> {
+        let run = (|| -> Result<(String, usize), whisper_rs::WhisperError> {
             let mut state = loaded.ctx.create_state()?;
             state.full(params, samples)?;
             let segments: Vec<String> = state
@@ -121,11 +157,21 @@ impl Transcriber {
                 .filter(|s| is_speech(s.no_speech_probability()))
                 .map(|s| s.to_string())
                 .collect();
-            Ok(clean_text(&segments))
+            Ok((clean_text(&segments), prompt_terms))
         })();
         loaded.last_used = Instant::now();
         match run {
-            Ok(text) => Ok(text),
+            Ok((text, n)) => {
+                let text = if is_echo(&text, &terms[..n]) {
+                    String::new()
+                } else {
+                    text
+                };
+                Ok(Transcript {
+                    text,
+                    prompt_terms: n,
+                })
+            }
             Err(e) => {
                 crate::log_error!("speech transcription failed: {e:?}");
                 Err(MSG_RUN_FAILED.to_string())
@@ -273,13 +319,14 @@ mod tests {
             .collect();
 
         let transcriber = Arc::new(Transcriber::default());
-        let text = transcriber
-            .transcribe(model, samples)
+        let transcript = transcriber
+            .transcribe(model, samples, Vec::new())
             .await
             .expect("transcription works");
         assert!(
-            text.to_lowercase().contains("quick brown fox"),
-            "unexpected text: {text:?}"
+            transcript.text.to_lowercase().contains("quick brown fox"),
+            "unexpected text: {:?}",
+            transcript.text
         );
     }
 }
