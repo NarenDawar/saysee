@@ -414,15 +414,11 @@ fn focused_text(
         return None;
     }
     // SAFETY: element is live; pattern id is a valid UIA pattern id.
-    let pattern = match unsafe {
+    // Many controls have no text pattern, so a failure here is normal.
+    let pattern = unsafe {
         element.GetCurrentPatternAs::<IUIAutomationTextPattern>(UIA_TextPatternId)
-    } {
-        Ok(pattern) => Some(pattern),
-        Err(e) => {
-            log.warn(&e);
-            None
-        }
-    };
+    }
+    .ok();
 
     if let Some(pattern) = pattern {
         if let Some((text, caret)) = selection_text(&pattern, deadline, log)
@@ -449,15 +445,11 @@ fn focused_text(
         return None;
     }
     // SAFETY: element is live; pattern id is a valid UIA pattern id.
-    let value_pattern = match unsafe {
+    // As above, a missing value pattern is normal.
+    let value_pattern = unsafe {
         element.GetCurrentPatternAs::<IUIAutomationValuePattern>(UIA_ValuePatternId)
-    } {
-        Ok(pattern) => pattern,
-        Err(e) => {
-            log.warn(&e);
-            return None;
-        }
-    };
+    }
+    .ok()?;
     if expired(deadline) {
         return None;
     }
