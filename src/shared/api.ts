@@ -1,6 +1,13 @@
 import { invoke } from "@tauri-apps/api/core";
 import { listen, type UnlistenFn } from "@tauri-apps/api/event";
-import type { ModelProgress, ModelStatus, PillState, Settings, SpeechModel } from "./types";
+import type {
+  ContextView,
+  ModelProgress,
+  ModelStatus,
+  PillState,
+  Settings,
+  SpeechModel,
+} from "./types";
 
 export function getSettings(): Promise<Settings> {
   return invoke<Settings>("get_settings");
@@ -48,4 +55,12 @@ export function onPillLevel(handler: (level: number) => void): Promise<UnlistenF
 
 export function onModelProgress(handler: (progress: ModelProgress) => void): Promise<UnlistenFn> {
   return listen<ModelProgress>("model://progress", (event) => handler(event.payload));
+}
+
+export function getLastContext(): Promise<ContextView | null> {
+  return invoke<ContextView | null>("get_last_context");
+}
+
+export function onContext(handler: (view: ContextView | null) => void): Promise<UnlistenFn> {
+  return listen<ContextView | null>("context://last", (event) => handler(event.payload));
 }

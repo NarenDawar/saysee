@@ -8,6 +8,20 @@ export interface Settings {
   microphone: string;
   speechModel: SpeechModel;
   typeProcesses: string[];
+  screenReading: boolean;
+  blockedApps: string[];
+}
+
+export type ContextStatus = "ok" | "off" | "appBlocked" | "password" | "elevated" | "unreadable";
+export type AppKind = "code" | "chat" | "email" | "prose";
+
+export interface ContextView {
+  status: ContextStatus;
+  appKind: AppKind;
+  processName: string;
+  terms: string[];
+  promptTerms: number;
+  elapsedMs: number;
 }
 
 export interface ModelStatus {
