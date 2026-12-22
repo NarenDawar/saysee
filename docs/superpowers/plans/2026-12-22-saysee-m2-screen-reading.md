@@ -140,10 +140,10 @@ assert!(!is_echo("Tell Priyanka it works", &terms));
 
 - `Settings` gains `screen_reading: bool` (default `true`) and `blocked_apps: Vec<String>` (defaults above) through a hand-written `Default`.
 - `AppState` gains `context: Mutex<Option<watch::Receiver<Option<Capture>>>>` and `last_context: Mutex<Option<ContextView>>`.
-- `context::start(target, title, &Settings) -> watch::Receiver<Option<Capture>>`: publishes `Off`, `AppBlocked` or `Elevated` at once without touching UI Automation; otherwise spawns the reader. It does the second read only while the receiver is alive.
+- `context::start(&Target, &Settings) -> watch::Receiver<Option<Capture>>`: publishes `Off`, `AppBlocked` or `Elevated` at once without touching UI Automation; otherwise spawns the reader. It does the second read only while the receiver is alive.
 - `StartRecording` stores a new receiver before the recorder starts. `CancelRecording` and a failed start drop it. `StopAndTranscribe` takes it out and waits at most `150` ms for a first value.
 - After transcription, store the `ContextView` and emit it to the settings window only. Turning screen reading off clears it.
-- `choose` gains `start_el: Option<&ElementId>, now_el: Option<&ElementId>` and returns `Overlay(FocusMoved)` when both exist, `start_el.is_edit`, and the runtime ids differ. `insert` gets the current id with a `100` ms timeout, and only if a starting id exists.
+- `Target` gains `element: Option<ElementId>`. `choose` returns `Overlay(FocusMoved)` when both targets have one, the starting one `is_edit`, and the runtime ids differ. `insert` gets the current id with a `100` ms timeout, and only if a starting id exists.
 
 - [ ] Failing tests: M1 settings JSON loads with new defaults; `choose` for same id, different id, non-edit start and missing id; `wait_for_capture` returns a ready value, times out on none, and survives a dropped sender; `context::start` for off, blocked (ignoring case) and elevated.
 - [ ] Implement; `cargo test`, clippy, `cargo build`; commit.
