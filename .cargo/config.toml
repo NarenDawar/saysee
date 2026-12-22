@@ -1,0 +1,6 @@
+# On MSVC, the cmake crate replaces CMake's release flags and drops /O2, so
+# whisper.cpp would be built unoptimised and take minutes per dictation.
+# whisper-rs-sys passes CMAKE_* variables through to CMake.
+[env]
+CMAKE_C_FLAGS_RELEASE = "/MD /O2 /Ob2 /DNDEBUG"
+CMAKE_CXX_FLAGS_RELEASE = "/MD /O2 /Ob2 /DNDEBUG /EHsc"
