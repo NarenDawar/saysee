@@ -27,6 +27,13 @@ const SILENCE_PEAK: f32 = 0.01;
 /// (often in a random language).
 const NO_SPEECH_MAX: f32 = 0.6;
 
+/// Whisper's encoder covers 30 s in 1,500 steps, so one step is 20 ms.
+const SAMPLES_PER_STEP: usize = SAMPLE_RATE as usize / 50;
+const FULL_AUDIO_CTX: usize = 1_500;
+/// Steps kept after the end of the clip. On 14 test clips (1.5 to 24 s, half
+/// of them noisy) 64 made no more word errors than the full window.
+const AUDIO_CTX_MARGIN: usize = 64;
+
 const MSG_LOAD_FAILED: &str =
     "Saysee couldn't open the speech model. Try downloading it again in Settings.";
 const MSG_RUN_FAILED: &str = "Saysee couldn't turn that into text.";
@@ -85,6 +92,28 @@ impl Transcriber {
         out
     }
 
+    /// Loads the model while the user is still speaking, so the first dictation
+    /// after a pause doesn't wait for it. Failures surface in `transcribe`.
+    pub async fn preload(self: &Arc<Self>, model_path: PathBuf) {
+        install_logging();
+        let this = Arc::clone(self);
+        let loaded = tokio::task::spawn_blocking(move || {
+            let mut slot = this.loaded.lock().unwrap_or_else(|e| e.into_inner());
+            let result = load_into(&mut slot, &model_path);
+            if let Some(loaded) = slot.as_mut() {
+                loaded.last_used = Instant::now();
+            }
+            result.is_ok()
+        })
+        .await;
+        if matches!(loaded, Ok(true)) {
+            let slot = self.loaded.lock().unwrap_or_else(|e| e.into_inner());
+            if slot.is_some() {
+                self.ensure_watcher();
+            }
+        }
+    }
+
     /// Drops the loaded model now (app exit, delete all data).
     pub fn unload_now(&self) {
         self.loaded.lock().unwrap_or_else(|e| e.into_inner()).take();
@@ -97,24 +126,7 @@ impl Transcriber {
         terms: &[String],
     ) -> Result<Transcript, String> {
         let mut slot = self.loaded.lock().unwrap_or_else(|e| e.into_inner());
-        if slot.as_ref().is_none_or(|l| l.path != model_path) {
-            match WhisperContext::new_with_params(model_path, WhisperContextParameters::default()) {
-                Ok(ctx) => {
-                    *slot = Some(Loaded {
-                        ctx,
-                        path: model_path.to_path_buf(),
-                        last_used: Instant::now(),
-                    });
-                }
-                Err(e) => {
-                    crate::log_error!(
-                        "could not load the speech model {}: {e:?}",
-                        model_path.display()
-                    );
-                    return Err(MSG_LOAD_FAILED.to_string());
-                }
-            }
-        }
+        load_into(&mut slot, model_path)?;
         let loaded = slot.as_mut().expect("loaded above");
         let mut prompt_tokens = Vec::new();
         let mut prompt_terms = 0usize;
@@ -137,7 +149,8 @@ impl Transcriber {
             .unwrap_or(1)
             .min(8) as i32;
         params.set_n_threads(threads);
-        params.set_no_timestamps(true);
+        params.set_no_timestamps(!spans_windows(samples.len()));
+        params.set_audio_ctx(audio_ctx(samples.len()));
         params.set_suppress_blank(true);
         params.set_suppress_nst(true);
         params.set_print_special(false);
@@ -219,10 +232,48 @@ impl Transcriber {
     }
 }
 
+/// Loads the model unless this one is loaded already.
+fn load_into(slot: &mut Option<Loaded>, model_path: &Path) -> Result<(), String> {
+    if slot.as_ref().is_none_or(|l| l.path != model_path) {
+        match WhisperContext::new_with_params(model_path, WhisperContextParameters::default()) {
+            Ok(ctx) => {
+                *slot = Some(Loaded {
+                    ctx,
+                    path: model_path.to_path_buf(),
+                    last_used: Instant::now(),
+                });
+            }
+            Err(e) => {
+                crate::log_error!(
+                    "could not load the speech model {}: {e:?}",
+                    model_path.display()
+                );
+                return Err(MSG_LOAD_FAILED.to_string());
+            }
+        }
+    }
+    Ok(())
+}
+
 static LOGGING: Once = Once::new();
 
 fn install_logging() {
     LOGGING.call_once(whisper_rs::install_logging_hooks);
+}
+
+/// How much of Whisper's 30 s window to encode. Encoding the silence it pads
+/// short clips with is most of the work, so only the clip plus a margin is
+/// covered. 0 means the full window.
+fn audio_ctx(samples: usize) -> i32 {
+    let steps = samples.div_ceil(SAMPLES_PER_STEP) + AUDIO_CTX_MARGIN;
+    if steps >= FULL_AUDIO_CTX { 0 } else { steps as i32 }
+}
+
+/// Whether Whisper needs more than one 30 s window. Without timestamps it cuts
+/// such clips at exactly 30 s, mid-word, and with a prompt it was seen to drop
+/// the rest of the sentence. With them it resumes at a sentence edge.
+fn spans_windows(samples: usize) -> bool {
+    samples > SAMPLES_PER_STEP * FULL_AUDIO_CTX
 }
 
 /// Whether a clip is too short (under 0.3 s) or too quiet (peak under 0.01)
@@ -273,6 +324,24 @@ mod tests {
         assert!(is_too_quiet(&vec![0.005; 16_000]));
         // 1 s with a loud part.
         assert!(!is_too_quiet(&vec![0.5; 16_000]));
+    }
+
+    #[test]
+    fn audio_ctx_covers_the_clip_plus_a_margin() {
+        assert_eq!(audio_ctx(16_000), 50 + 64);
+        // A partial step rounds up.
+        assert_eq!(audio_ctx(16_001), 51 + 64);
+        assert_eq!(audio_ctx(160_000), 500 + 64);
+        // Near or past 30 s: the full window.
+        assert_eq!(audio_ctx(16_000 * 29), 0);
+        assert_eq!(audio_ctx(16_000 * 120), 0);
+        assert_eq!(audio_ctx(usize::MAX), 0);
+    }
+
+    #[test]
+    fn only_clips_over_30_seconds_span_windows() {
+        assert!(!spans_windows(16_000 * 30));
+        assert!(spans_windows(16_000 * 30 + 1));
     }
 
     #[test]

@@ -150,6 +150,17 @@ async fn run_effect(app: &AppHandle, effect: Effect) {
     match effect {
         Effect::ResetHotkey => hotkey::hook::reset(),
         Effect::StartRecording => {
+            {
+                let state = app.state::<AppState>();
+                let model = state
+                    .settings
+                    .lock()
+                    .unwrap_or_else(|e| e.into_inner())
+                    .speech_model;
+                let path = voice::model::path(&state.models_dir, model);
+                let transcriber = Arc::clone(&state.transcriber);
+                tauri::async_runtime::spawn(async move { transcriber.preload(path).await });
+            }
             let handle = app.clone();
             let joined = tauri::async_runtime::spawn_blocking(move || {
                 let state = handle.state::<AppState>();
