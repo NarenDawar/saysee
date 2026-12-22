@@ -1,6 +1,7 @@
 mod log;
 
 pub mod commands;
+pub mod context;
 pub mod dictation;
 pub mod download;
 pub mod hotkey;
