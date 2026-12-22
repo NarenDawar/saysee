@@ -70,8 +70,16 @@ pub fn get_last_context(state: State<'_, AppState>) -> Option<ContextView> {
 }
 
 pub fn publish_context(app: &AppHandle, view: Option<ContextView>) {
+    let state = app.state::<AppState>();
+    let enabled = state
+        .settings
+        .lock()
+        .unwrap_or_else(|e| e.into_inner())
+        .screen_reading;
+    // Screen reading may have been turned off while this dictation was still
+    // transcribing; its terms must not come back after being cleared.
+    let view = view.filter(|v| enabled || v.terms.is_empty());
     {
-        let state = app.state::<AppState>();
         *state
             .last_context
             .lock()
