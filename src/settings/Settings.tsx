@@ -8,8 +8,9 @@ import {
   onModelProgress,
   saveSettings,
 } from "../shared/api";
-import { TrashIcon } from "../shared/icons";
 import type { ModelProgress, ModelStatus, Settings as SettingsData, SpeechModel, Trigger } from "../shared/types";
+import { AppList } from "./AppList";
+import { ScreenReading } from "./ScreenReading";
 
 const TRIGGERS: Trigger[] = ["rightCtrl", "rightAlt", "rightShift", "scrollLock"];
 
@@ -47,7 +48,6 @@ export function Settings() {
   const [statuses, setStatuses] = useState<ModelStatus[]>([]);
   const [progress, setProgress] = useState<Partial<Record<SpeechModel, ModelProgress>>>({});
   const [error, setError] = useState<string | null>(null);
-  const [typeInput, setTypeInput] = useState("");
 
   useEffect(() => {
     let cancelled = false;
@@ -138,23 +138,6 @@ export function Settings() {
     update({ speechModel: model });
     const status = statuses.find((entry) => entry.model === model);
     if (!status?.installed) startDownload(model);
-  };
-
-  const addTypeProcess = () => {
-    if (!settings) return;
-    const name = typeInput.trim();
-    if (!name) return;
-    if (settings.typeProcesses.some((entry) => entry.toLowerCase() === name.toLowerCase())) {
-      setTypeInput("");
-      return;
-    }
-    update({ typeProcesses: [...settings.typeProcesses, name] });
-    setTypeInput("");
-  };
-
-  const removeTypeProcess = (name: string) => {
-    if (!settings) return;
-    update({ typeProcesses: settings.typeProcesses.filter((entry) => entry !== name) });
   };
 
   const keyLabel = settings ? TRIGGER_LABELS[settings.trigger] : "";
@@ -302,47 +285,17 @@ export function Settings() {
             })}
           </section>
 
+          <ScreenReading settings={settings} update={update} />
+
           <section className="section">
             <h2 className="section-title">Typing</h2>
-            <label className="field-label" htmlFor="type-process">
-              Apps that need typed text instead of paste
-            </label>
-            {settings.typeProcesses.length > 0 && (
-              <ul className="type-list">
-                {settings.typeProcesses.map((name) => (
-                  <li key={name} className="type-row">
-                    <span>{name}</span>
-                    <button
-                      type="button"
-                      className="icon-button"
-                      aria-label={`Remove ${name}`}
-                      onClick={() => removeTypeProcess(name)}
-                    >
-                      <TrashIcon />
-                    </button>
-                  </li>
-                ))}
-              </ul>
-            )}
-            <div className="type-add">
-              <input
-                id="type-process"
-                className="control"
-                type="text"
-                placeholder="WindowsTerminal.exe"
-                value={typeInput}
-                onChange={(event) => setTypeInput(event.target.value)}
-                onKeyDown={(event) => {
-                  if (event.key === "Enter") {
-                    event.preventDefault();
-                    addTypeProcess();
-                  }
-                }}
-              />
-              <button type="button" className="secondary-button" onClick={addTypeProcess}>
-                Add
-              </button>
-            </div>
+            <AppList
+              id="type-process"
+              label="Apps that need typed text instead of paste"
+              placeholder="WindowsTerminal.exe"
+              names={settings.typeProcesses}
+              onChange={(typeProcesses) => update({ typeProcesses })}
+            />
             <p className="help">Use the program's file name. Saysee types into these apps key by key.</p>
           </section>
         </>

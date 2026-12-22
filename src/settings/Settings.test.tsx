@@ -24,6 +24,8 @@ const baseSettings: SettingsData = {
   microphone: "",
   speechModel: "small",
   typeProcesses: [],
+  screenReading: false,
+  blockedApps: [],
 };
 
 const statuses: ModelStatus[] = [
@@ -46,6 +48,8 @@ function mockBackend(overrides: { settings?: Partial<SettingsData> } = {}) {
       case "download_model":
       case "cancel_download":
         return undefined;
+      case "get_last_context":
+        return null;
       default:
         return undefined;
     }
