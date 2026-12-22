@@ -44,6 +44,8 @@ pub fn run() {
                 pill: Pill::default(),
                 phase: Mutex::new(Phase::Idle),
                 target: Mutex::new(None),
+                context: Mutex::new(None),
+                last_context: Mutex::new(None),
                 download: Mutex::new(None),
                 events: tx.clone(),
             });
@@ -99,6 +101,7 @@ pub fn run() {
             commands::copy_text,
             commands::dismiss_pill,
             commands::get_pill_state,
+            commands::get_last_context,
         ])
         .run(tauri::generate_context!())
         .expect("error while running tauri application");

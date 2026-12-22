@@ -9,6 +9,7 @@ use crate::insert::{self, Method, OverlayReason};
 use crate::pill::{PillKind, Tone};
 use crate::state::AppState;
 use crate::voice;
+use crate::{commands, context};
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum Phase {
@@ -153,13 +154,15 @@ async fn run_effect(app: &AppHandle, effect: Effect) {
             let joined = tauri::async_runtime::spawn_blocking(move || {
                 let state = handle.state::<AppState>();
                 let target = insert::win::capture_target();
-                *state.target.lock().unwrap_or_else(|e| e.into_inner()) = Some(target);
-                let microphone = state
+                let settings = state
                     .settings
                     .lock()
                     .unwrap_or_else(|e| e.into_inner())
-                    .microphone
                     .clone();
+                let rx = context::start(&target, &settings);
+                *state.context.lock().unwrap_or_else(|e| e.into_inner()) = Some(rx);
+                *state.target.lock().unwrap_or_else(|e| e.into_inner()) = Some(target);
+                let microphone = settings.microphone.clone();
                 let level_handle = handle.clone();
                 let tx = state.events.clone();
                 state.recorder.start(
@@ -178,17 +181,29 @@ async fn run_effect(app: &AppHandle, effect: Effect) {
             match joined {
                 Ok(Ok(())) => {}
                 Ok(Err(msg)) => {
-                    let _ = app.state::<AppState>().events.send(Event::RecordFailed(msg));
+                    let state = app.state::<AppState>();
+                    *state.context.lock().unwrap_or_else(|e| e.into_inner()) = None;
+                    let _ = state.events.send(Event::RecordFailed(msg));
                 }
                 Err(e) => {
                     crate::log_error!("recording task failed: {e}");
-                    let _ = app.state::<AppState>().events.send(Event::RecordFailed(
+                    let state = app.state::<AppState>();
+                    *state.context.lock().unwrap_or_else(|e| e.into_inner()) = None;
+                    let _ = state.events.send(Event::RecordFailed(
                         "Saysee couldn't start recording.".to_string(),
                     ));
                 }
             }
         }
         Effect::StopAndTranscribe => {
+            let rx = {
+                let state = app.state::<AppState>();
+                state
+                    .context
+                    .lock()
+                    .unwrap_or_else(|e| e.into_inner())
+                    .take()
+            };
             let handle = app.clone();
             let stopped = tauri::async_runtime::spawn_blocking(move || {
                 let state = handle.state::<AppState>();
@@ -200,6 +215,22 @@ async fn run_effect(app: &AppHandle, effect: Effect) {
                 Ok(Ok((samples, _))) => {
                     let handle = app.clone();
                     tauri::async_runtime::spawn(async move {
+                        let capture = match rx {
+                            Some(rx) => {
+                                context::wait_for_capture(rx, context::STOP_WAIT).await
+                            }
+                            None => None,
+                        };
+                        if let Some(focus) = capture.as_ref().and_then(|c| c.focus.clone()) {
+                            let state = handle.state::<AppState>();
+                            let mut target = state
+                                .target
+                                .lock()
+                                .unwrap_or_else(|e| e.into_inner());
+                            if let Some(target) = target.as_mut() {
+                                target.element = Some(focus);
+                            }
+                        }
                         let (transcriber, model_path) = {
                             let state = handle.state::<AppState>();
                             let model = state
@@ -212,11 +243,32 @@ async fn run_effect(app: &AppHandle, effect: Effect) {
                                 voice::model::path(&state.models_dir, model),
                             )
                         };
-                        let result = transcriber
-                            .transcribe(model_path, samples, Vec::new())
+                        let terms = capture
+                            .as_ref()
+                            .map(|c| c.terms.clone())
+                            .unwrap_or_default();
+                        let (result, prompt_terms) = match transcriber
+                            .transcribe(model_path, samples, terms)
                             .await
-                            .map(|t| t.text);
-                        let _ = handle.state::<AppState>().events.send(Event::Transcribed(result));
+                        {
+                            Ok(transcript) => (Ok(transcript.text), transcript.prompt_terms),
+                            Err(msg) => (Err(msg), 0),
+                        };
+                        if let Some(capture) = capture {
+                            let view = context::ContextView {
+                                status: capture.status,
+                                app_kind: capture.app_kind,
+                                process_name: capture.process_name,
+                                terms: capture.terms,
+                                prompt_terms,
+                                elapsed_ms: capture.elapsed_ms,
+                            };
+                            commands::publish_context(&handle, Some(view));
+                        }
+                        let _ = handle
+                            .state::<AppState>()
+                            .events
+                            .send(Event::Transcribed(result));
                     });
                     return;
                 }
@@ -235,7 +287,9 @@ async fn run_effect(app: &AppHandle, effect: Effect) {
             }
         }
         Effect::CancelRecording => {
-            app.state::<AppState>().recorder.cancel();
+            let state = app.state::<AppState>();
+            *state.context.lock().unwrap_or_else(|e| e.into_inner()) = None;
+            state.recorder.cancel();
         }
         Effect::Insert(text) => {
             let target = {

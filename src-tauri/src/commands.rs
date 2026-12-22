@@ -4,6 +4,7 @@ use serde::Serialize;
 use tauri::{AppHandle, Emitter, Manager, State};
 use tokio_util::sync::CancellationToken;
 
+use crate::context::ContextView;
 use crate::download;
 use crate::hotkey;
 use crate::insert;
@@ -43,6 +44,7 @@ pub fn get_settings(state: State<'_, AppState>) -> Settings {
 
 #[tauri::command]
 pub fn save_settings(
+    app: AppHandle,
     settings: Settings,
     state: State<'_, AppState>,
 ) -> Result<Settings, String> {
@@ -52,7 +54,30 @@ pub fn save_settings(
         *current = settings.clone();
     }
     hotkey::hook::configure(settings.trigger, settings.mode);
+    if !settings.screen_reading {
+        publish_context(&app, None);
+    }
     Ok(settings)
+}
+
+#[tauri::command]
+pub fn get_last_context(state: State<'_, AppState>) -> Option<ContextView> {
+    state
+        .last_context
+        .lock()
+        .unwrap_or_else(|e| e.into_inner())
+        .clone()
+}
+
+pub fn publish_context(app: &AppHandle, view: Option<ContextView>) {
+    {
+        let state = app.state::<AppState>();
+        *state
+            .last_context
+            .lock()
+            .unwrap_or_else(|e| e.into_inner()) = view.clone();
+    }
+    let _ = app.emit_to("settings", "context://last", &view);
 }
 
 #[tauri::command]
