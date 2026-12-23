@@ -292,6 +292,7 @@ mark {
 
 .compose {
   padding: clamp(18px, 3vw, 32px);
+  padding-bottom: calc(clamp(18px, 3vw, 32px) + 24px);
   border-top: 1px solid var(--line);
   font-family: "Hanken Grotesk", system-ui, sans-serif;
   font-size: 1.125rem;
@@ -421,6 +422,10 @@ mark {
   grid-template-columns: 8rem 1fr;
   gap: 12px;
   padding: 20px 0;
+}
+
+.status dl > div:first-child {
+  padding-top: 4px;
 }
 
 .status dl > div + div {
