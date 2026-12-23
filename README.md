@@ -90,7 +90,7 @@ It aims to be a free, local one for Windows. It is much earlier: English only, n
 and no AI rewriting of what you said.
 
 **How is it different from Windows voice typing (Win + H)?**
-Windows voice typing sends your voice to Microsoft's online speech service. Saysee
+On most PCs, Windows voice typing sends your voice to Microsoft's online speech service. Saysee
 transcribes on your PC and uses the text in the focused window as hints.
 
 **Does it work offline?**
