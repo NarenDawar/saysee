@@ -1,0 +1,125 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'none'; connect-src 'none'; base-uri 'none'; form-action 'none'" />
+    <title>Saysee: free, offline dictation for Windows that reads your screen</title>
+    <meta name="description" content="Saysee is free, open source push-to-talk dictation for Windows. It reads the window you're typing into to help spell names and code, and runs Whisper on your own PC." />
+    <link rel="canonical" href="https://narendawar.github.io/saysee/" />
+    <meta name="robots" content="index, follow, max-image-preview:large" />
+    <meta name="color-scheme" content="light dark" />
+    <meta name="theme-color" content="#fbf7f3" media="(prefers-color-scheme: light)" />
+    <meta name="theme-color" content="#171311" media="(prefers-color-scheme: dark)" />
+    <meta property="og:type" content="website" />
+    <meta property="og:site_name" content="Saysee" />
+    <meta property="og:url" content="https://narendawar.github.io/saysee/" />
+    <meta property="og:title" content="Saysee: dictation that reads the screen you're typing into" />
+    <meta property="og:description" content="Free, open source and local. Push-to-talk speech-to-text for Windows that uses on-screen names and code as spelling hints." />
+    <meta property="og:image" content="https://narendawar.github.io/saysee/img/og.png" />
+    <meta property="og:image:width" content="1280" />
+    <meta property="og:image:height" content="640" />
+    <meta property="og:image:alt" content="Saysee: dictation that reads the screen you're typing into" />
+    <meta name="twitter:card" content="summary_large_image" />
+    <link rel="icon" href="favicon.svg" type="image/svg+xml" />
+    <link rel="alternate" type="text/plain" title="Saysee for language models" href="llms.txt" />
+    <link rel="preload" href="fonts/HankenGrotesk-600.woff2" as="font" type="font/woff2" crossorigin />
+    <link rel="stylesheet" href="style.css" />
+    <script type="application/ld+json">
+      {
+        "@context": "https://schema.org",
+        "@type": "SoftwareSourceCode",
+        "name": "Saysee",
+        "description": "Free, open source push-to-talk dictation for Windows. Reads the focused window's text to give a local Whisper model spelling hints for names, jargon and code identifiers.",
+        "url": "https://narendawar.github.io/saysee/",
+        "codeRepository": "https://github.com/NarenDawar/saysee",
+        "image": "https://narendawar.github.io/saysee/img/og.png",
+        "license": "https://opensource.org/licenses/MIT",
+        "programmingLanguage": ["Rust", "TypeScript"],
+        "runtimePlatform": "Windows 10, Windows 11 (64-bit)",
+        "creativeWorkStatus": "In development",
+        "isAccessibleForFree": true,
+        "keywords": "dictation, speech to text, voice typing, Whisper, offline, Windows, push to talk"
+      }
+    </script>
+  </head>
+  <body>
+    <a class="skip" href="#main">Skip to content</a>
+    <header class="top">
+      <a class="brand" href="./" aria-label="Saysee home">
+        <picture>
+          <source media="(prefers-color-scheme: dark)" srcset="img/wordmark-dark.svg" />
+          <img src="img/wordmark-light.svg" alt="Saysee" width="149" height="40" />
+        </picture>
+      </a>
+      <nav aria-label="Main">
+        <a href="#how">How it works</a>
+        <a href="#privacy">Privacy</a>
+        <a href="https://github.com/NarenDawar/saysee">GitHub</a>
+      </nav>
+    </header>
+
+    <main id="main">
+      <section class="hero">
+        <h1>Dictation that reads the screen you’re typing into.</h1>
+        <p class="lede">Hold a key, speak, let go. Saysee is free, open source speech-to-text for Windows. It picks up the names and code in front of you as spelling hints, and it all runs on your own PC.</p>
+        <p class="actions">
+          <a class="button" href="https://github.com/NarenDawar/saysee">See it on GitHub</a>
+          <a class="link" href="https://github.com/NarenDawar/saysee#build-from-source">Build from source</a>
+        </p>
+        <p class="note">In development. There’s no installer yet.</p>
+      </section>
+
+      <figure class="demo"><!-- DEMO --></figure>
+
+      <section class="how" id="how">
+        <h2>It listens and looks at the same time</h2>
+        <div class="prose">
+          <p>Speech models do well with ordinary English and badly with the words on your screen: a colleague’s name, a product, a function called <code>getUserById</code>.</p>
+          <p>When you press the key, Saysee starts recording and spends up to 150 milliseconds reading the focused window. It uses Windows UI Automation, the interface screen readers use, and takes no screenshots.</p>
+          <p>The most unusual words it finds go to Whisper as a glossary. When you let go, the text is pasted where your cursor was. If you’ve moved to another window, you get a Copy button instead.</p>
+        </div>
+      </section>
+
+      <section class="privacy" id="privacy">
+        <h2>What you say and see stays in memory</h2>
+        <div class="prose">
+          <p>Audio, screen text and transcripts are never saved, logged or sent anywhere. The only network request is the speech model download. There is no account and no telemetry.</p>
+          <p>Saysee does not read password fields, windows running as administrator, or any app on your never-read list. 1Password, Bitwarden, KeePass and KeePassXC are on it from the start.</p>
+          <p>Settings shows the words it picked up last time. You can turn screen reading off and keep plain dictation.</p>
+        </div>
+      </section>
+
+      <section class="status" id="status">
+        <h2>Where it is today</h2>
+        <dl>
+          <div><dt>Works now</dt><dd>Push-to-talk dictation, screen reading, two speech models, and a list of apps never to read.</dd></div>
+          <div><dt>Next</dt><dd>A correction step that matches what you said against the words on screen, with a published accuracy benchmark.</dd></div>
+          <div><dt>Later</dt><dd>Styles for code, chat and email, optional local cleanup, and a Windows installer.</dd></div>
+        </dl>
+      </section>
+
+      <section class="questions" id="questions">
+        <h2>Questions</h2>
+        <div class="qa">
+          <h3>Is Saysee an alternative to Wispr Flow?</h3>
+          <p>It aims to be a free, local one for Windows. It is much earlier: English only, no installer, and no AI rewriting of what you said.</p>
+          <h3>How is it different from Windows voice typing?</h3>
+          <p>Windows voice typing (Win + H) sends your voice to Microsoft’s online speech service. Saysee transcribes on your PC and uses the text in the focused window as hints.</p>
+          <h3>Does it work offline?</h3>
+          <p>Yes, once the speech model has downloaded. That’s 190 MB for the more accurate one or 60 MB for the smaller one.</p>
+          <h3>Do I need a graphics card?</h3>
+          <p>No. On the development laptop, using the processor only, a 4-second clip takes about 1.3 seconds to transcribe and a 10-second clip about 3 seconds.</p>
+          <h3>Will it always spell on-screen words correctly?</h3>
+          <p>Not yet. The words are hints, which makes the right spelling more likely but not certain. The correction step is there to close that gap.</p>
+          <h3>Is there a Mac or Linux version?</h3>
+          <p>No. <a href="https://github.com/cjpais/Handy">Handy</a> is a good open source dictation app for all three systems.</p>
+        </div>
+      </section>
+    </main>
+
+    <footer class="foot">
+      <p>Saysee is free under the MIT license. <a href="https://github.com/NarenDawar/saysee">Source code</a></p>
+    </footer>
+  </body>
+</html>
