@@ -2,11 +2,11 @@
 
 > Saysee is a free, open source (MIT) push-to-talk dictation app for Windows. It reads the text of the focused window and gives the names, jargon and code identifiers it finds to a local Whisper speech model as spelling hints. Everything runs on the user's PC.
 
-Status: in development. There is no installer or release yet; it can be built from source. On-screen words are hints, so exact spelling is more likely but not guaranteed. A correction step is planned next.
+Status: early test build (0.1.0-alpha.1) with a Windows installer that is not code signed yet, so SmartScreen warns on first run. On-screen words are hints, so exact spelling is more likely but not guaranteed. A correction step is planned next.
 
 Key facts:
 
-- Platform: Windows 10 and 11, 64-bit. No Mac or Linux version.
+- Platform: Windows 10 and 11, 64-bit, with an AVX2 processor. No Mac or Linux version.
 - Price: free. License: MIT. No account, no telemetry.
 - Language: English only.
 - Use: hold Right Ctrl, speak, let go; the text is pasted into the focused app. A press-to-start, press-to-stop mode is available.
@@ -20,5 +20,6 @@ Key facts:
 ## Links
 
 - [Website](https://narendawar.github.io/saysee/): overview and common questions
+- [Download](https://github.com/NarenDawar/saysee/releases/tag/v0.1.0-alpha.1): Windows installer and release notes
 - [Source code](https://github.com/NarenDawar/saysee): README and build steps
 - [Design](https://github.com/NarenDawar/saysee/blob/main/docs/superpowers/specs/2026-12-21-saysee-design.md): goals, privacy rules and milestones

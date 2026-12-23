@@ -28,7 +28,7 @@
     <script type="application/ld+json">
       {
         "@context": "https://schema.org",
-        "@type": "SoftwareSourceCode",
+        "@type": ["SoftwareApplication", "SoftwareSourceCode"],
         "name": "Saysee",
         "description": "Free, open source push-to-talk dictation for Windows. Reads the focused window's text to give a local Whisper model spelling hints for names, jargon and code identifiers.",
         "url": "https://narendawar.github.io/saysee/",
@@ -36,8 +36,12 @@
         "image": "https://narendawar.github.io/saysee/img/og.png",
         "license": "https://opensource.org/licenses/MIT",
         "programmingLanguage": ["Rust", "TypeScript"],
-        "runtimePlatform": "Windows 10, Windows 11 (64-bit)",
-        "creativeWorkStatus": "In development",
+        "operatingSystem": "Windows 10, Windows 11 (64-bit)",
+        "applicationCategory": "UtilitiesApplication",
+        "softwareVersion": "0.1.0-alpha.1",
+        "downloadUrl": "https://github.com/NarenDawar/saysee/releases/tag/v0.1.0-alpha.1",
+        "offers": { "@type": "Offer", "price": "0", "priceCurrency": "USD" },
+        "creativeWorkStatus": "Early test build",
         "isAccessibleForFree": true,
         "keywords": "dictation, speech to text, voice typing, Whisper, offline, Windows, push to talk"
       }
@@ -64,10 +68,10 @@
         <h1>Dictation that reads the screen you’re typing into.</h1>
         <p class="lede">Hold a key, speak, let go. Saysee is free, open source speech-to-text for Windows. It picks up the names and code in front of you as spelling hints, and it all runs on your own PC.</p>
         <p class="actions">
-          <a class="button" href="https://github.com/NarenDawar/saysee">See it on GitHub</a>
-          <a class="link" href="https://github.com/NarenDawar/saysee#build-from-source">Build from source</a>
+          <a class="button" href="https://github.com/NarenDawar/saysee/releases/tag/v0.1.0-alpha.1">Download the test build</a>
+          <a class="link" href="https://github.com/NarenDawar/saysee">See it on GitHub</a>
         </p>
-        <p class="note">In development. There’s no installer yet.</p>
+        <p class="note">For 64-bit Windows 10 and 11. Early and not code signed yet, so Windows will warn you before it runs.</p>
       </section>
 
       <figure class="demo">
@@ -105,9 +109,9 @@
       <section class="status" id="status">
         <h2>Where it is today</h2>
         <dl>
-          <div><dt>Works now</dt><dd>Push-to-talk dictation, screen reading, two speech models, and a list of apps never to read.</dd></div>
+          <div><dt>Works now</dt><dd>Push-to-talk dictation, screen reading, two speech models, a list of apps never to read, and a test installer.</dd></div>
           <div><dt>Next</dt><dd>A correction step that matches what you said against the words on screen, with a published accuracy benchmark.</dd></div>
-          <div><dt>Later</dt><dd>Styles for code, chat and email, optional local cleanup, and a Windows installer.</dd></div>
+          <div><dt>Later</dt><dd>Styles for code, chat and email, and optional local cleanup.</dd></div>
         </dl>
       </section>
 
@@ -115,13 +119,13 @@
         <h2>Questions</h2>
         <div class="qa">
           <h3>Is Saysee an alternative to Wispr Flow?</h3>
-          <p>It aims to be a free, local one for Windows. It is much earlier: English only, no installer, and no AI rewriting of what you said.</p>
+          <p>It aims to be a free, local one for Windows. It is much earlier: English only, a test build, and no AI rewriting of what you said.</p>
           <h3>How is it different from Windows voice typing?</h3>
           <p>On most PCs, Windows voice typing (Win + H) sends your voice to Microsoft’s online speech service. Saysee transcribes on your PC and uses the text in the focused window as hints.</p>
           <h3>Does it work offline?</h3>
           <p>Yes, once the speech model has downloaded. That’s 190 MB for the more accurate one or 60 MB for the smaller one.</p>
           <h3>Do I need a graphics card?</h3>
-          <p>No. On the development laptop, using the processor only, a 4-second clip takes about 1.3 seconds to transcribe and a 10-second clip about 3 seconds.</p>
+          <p>No, but the processor needs AVX2, which most PCs made since 2015 have. On the development laptop, using the processor only, a 4-second clip takes about 1.3 seconds to transcribe and a 10-second clip about 3 seconds.</p>
           <h3>Will it always spell on-screen words correctly?</h3>
           <p>Not yet. The words are hints, which makes the right spelling more likely but not certain. The correction step is there to close that gap.</p>
           <h3>Is there a Mac or Linux version?</h3>

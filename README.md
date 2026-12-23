@@ -11,6 +11,7 @@
 </p>
 
 <p align="center">
+  <a href="https://github.com/NarenDawar/saysee/releases/tag/v0.1.0-alpha.1">Download</a> ·
   <a href="https://narendawar.github.io/saysee/">Website</a> ·
   <a href="#build-from-source">Build from source</a> ·
   <a href="#privacy">Privacy</a> ·
@@ -18,8 +19,8 @@
 </p>
 
 > [!NOTE]
-> Saysee is in development and has no installer yet. You can build it from source today.
-> To hear about the first release, choose **Watch > Custom > Releases** on this page.
+> Saysee is an early test build. Expect rough edges, and please
+> [report what breaks](https://github.com/NarenDawar/saysee/issues).
 
 Speech-to-text is good at ordinary English and bad at the words on your screen: a colleague's
 name, a product, a function called `getUserById`. Saysee looks at the window you're dictating
@@ -47,6 +48,17 @@ matches what you said against the words on screen is the next milestone.
 
 On the development laptop, using the processor only, a 4-second clip takes about 1.3 seconds
 to transcribe and a 10-second clip about 3 seconds.
+
+## Install
+
+1. Download `Saysee-Setup-x64.exe` from [the test release](https://github.com/NarenDawar/saysee/releases/tag/v0.1.0-alpha.1) and run it. It doesn't
+   need admin rights.
+2. The installer isn't code signed yet, so Windows may warn you. Choose **More info**, then
+   **Run anyway**.
+3. On first run, Saysee downloads a 190 MB speech model. After that it works offline.
+4. Click into any text box, hold **Right Ctrl**, speak, and let go.
+
+You need 64-bit Windows 10 or 11 and a processor with AVX2, which most PCs made since 2015 have.
 
 ## How it works
 
@@ -86,8 +98,8 @@ Run the tests with `pnpm test`, and `cargo test` inside `src-tauri`.
 ## Questions
 
 **Is Saysee an alternative to Wispr Flow?**
-It aims to be a free, local one for Windows. It is much earlier: English only, no installer,
-and no AI rewriting of what you said.
+It aims to be a free, local one for Windows. It is much earlier: English only, a test
+build, and no AI rewriting of what you said.
 
 **How is it different from Windows voice typing (Win + H)?**
 On most PCs, Windows voice typing sends your voice to Microsoft's online speech service. Saysee
@@ -111,7 +123,7 @@ three systems, with installers available now.
 - [x] Screen reading
 - [ ] Correction against on-screen words, with a published accuracy benchmark
 - [ ] Styles for code, chat and email, with optional local cleanup
-- [ ] Windows installer
+- [x] Windows installer (test build, not code signed)
 
 The full plan is in [the design](docs/superpowers/specs/2026-12-21-saysee-design.md).
 
