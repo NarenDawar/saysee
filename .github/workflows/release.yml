@@ -61,7 +61,7 @@ jobs:
           New-Item -ItemType Directory out | Out-Null
           Copy-Item $setup.FullName out/Saysee-Setup-x64.exe
           $hash = (Get-FileHash out/Saysee-Setup-x64.exe -Algorithm SHA256).Hash.ToLower()
-          "$hash  Saysee-Setup-x64.exe" | Set-Content -Encoding ascii out/SHA256SUMS.txt
+          "$hash  Saysee-Setup-x64.exe`n" | Set-Content -NoNewline -Encoding ascii out/SHA256SUMS.txt
 
       - uses: actions/upload-artifact@v4
         with:
@@ -74,5 +74,5 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
-          $extra = if ($env:GITHUB_REF_NAME -match '-') { @('--prerelease') } else { @() }
+          [string[]]$extra = if ($env:GITHUB_REF_NAME -match '-') { @('--prerelease') } else { @() }
           gh release create $env:GITHUB_REF_NAME out/Saysee-Setup-x64.exe out/SHA256SUMS.txt --draft --verify-tag --title "Saysee $($env:GITHUB_REF_NAME.TrimStart('v'))" --notes-file "docs/releases/$env:GITHUB_REF_NAME.md" @extra
