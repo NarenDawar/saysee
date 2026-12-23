@@ -1,0 +1,78 @@
+name: Release
+
+# Pushing a tag v1.2.3 (or v1.2.3-alpha.1) tests, builds and checks the
+# installer, then drafts a GitHub release with it. Install the draft's file,
+# try it, and publish by hand. The installer is not code signed, so Windows
+# SmartScreen warns on first run. Running this by hand builds without a release.
+
+on:
+  push:
+    tags: ["v*"]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    runs-on: windows-latest
+    timeout-minutes: 60
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Tag matches the app version
+        if: github.ref_type == 'tag'
+        shell: pwsh
+        run: |
+          $v = (Get-Content -Raw src-tauri/tauri.conf.json | ConvertFrom-Json).version
+          if ("v$v" -ne $env:GITHUB_REF_NAME) { throw "Tag $env:GITHUB_REF_NAME, app version $v" }
+
+      - uses: pnpm/action-setup@v4
+        with:
+          version: 10
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: pnpm
+      - uses: dtolnay/rust-toolchain@stable
+      - uses: Swatinem/rust-cache@v2
+        with:
+          workspaces: src-tauri
+
+      - run: pnpm install --frozen-lockfile
+      - run: pnpm typecheck
+      - run: pnpm test
+      - run: cargo test --release --locked
+        working-directory: src-tauri
+      - run: pnpm tauri build
+
+      - name: The installer works and needs no extra runtime files
+        shell: pwsh
+        run: |
+          $setup = Get-ChildItem src-tauri/target/release/bundle/nsis -Filter *-setup.exe | Select-Object -First 1
+          if (-not $setup) { throw 'No installer was built.' }
+          $dir = Join-Path $env:RUNNER_TEMP 'saysee-install'
+          $p = Start-Process $setup.FullName -ArgumentList '/S', "/D=$dir" -Wait -PassThru
+          if ($p.ExitCode -ne 0) { throw "Silent install failed ($($p.ExitCode))" }
+          ./scripts/check-dll-imports.ps1 -Dir $dir
+          if ($LASTEXITCODE -ne 0) { throw 'The installed app is missing runtime DLLs.' }
+          New-Item -ItemType Directory out | Out-Null
+          Copy-Item $setup.FullName out/Saysee-Setup-x64.exe
+          $hash = (Get-FileHash out/Saysee-Setup-x64.exe -Algorithm SHA256).Hash.ToLower()
+          "$hash  Saysee-Setup-x64.exe" | Set-Content -Encoding ascii out/SHA256SUMS.txt
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: installer
+          path: out
+
+      - name: Draft the release
+        if: github.ref_type == 'tag'
+        shell: pwsh
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          $extra = if ($env:GITHUB_REF_NAME -match '-') { @('--prerelease') } else { @() }
+          gh release create $env:GITHUB_REF_NAME out/Saysee-Setup-x64.exe out/SHA256SUMS.txt --draft --verify-tag --title "Saysee $($env:GITHUB_REF_NAME.TrimStart('v'))" --notes-file "docs/releases/$env:GITHUB_REF_NAME.md" @extra

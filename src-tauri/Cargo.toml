@@ -1,6 +1,6 @@
 [package]
 name = "saysee"
-version = "0.1.0"
+version = "0.1.0-alpha.1"
 description = "Local push-to-talk dictation that reads the screen it types into"
 authors = ["Saysee contributors"]
 license = "MIT"
@@ -25,6 +25,7 @@ sha2 = "0.11.2"
 hex = "0.4.3"
 whisper-rs = "0.16.0"
 cpal = "0.18.2"
+tauri-plugin-single-instance = "2"
 
 [target."cfg(windows)".dependencies]
 windows = { version = "0.62.2", features = [

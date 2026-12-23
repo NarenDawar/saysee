@@ -1,7 +1,7 @@
 {
   "$schema": "https://schema.tauri.app/config/2",
   "productName": "Saysee",
-  "version": "0.1.0",
+  "version": "0.1.0-alpha.1",
   "identifier": "dev.saysee.app",
   "build": {
     "beforeDevCommand": "pnpm dev",
@@ -45,6 +45,16 @@
   "bundle": {
     "active": true,
     "targets": ["nsis"],
+    "publisher": "Saysee contributors",
+    "homepage": "https://narendawar.github.io/saysee/",
+    "license": "MIT",
+    "copyright": "Copyright (c) 2026 Naren Dawar",
+    "shortDescription": "Dictation that reads the screen you're typing into",
+    "resources": {
+      "../LICENSE": "LICENSE.txt",
+      "../THIRD_PARTY.md": "THIRD_PARTY.md",
+      "licenses/THIRD_PARTY_LICENSES.txt": "THIRD_PARTY_LICENSES.txt"
+    },
     "windows": { "nsis": { "installMode": "currentUser" } },
     "icon": [
       "icons/32x32.png",

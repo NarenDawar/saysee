@@ -234,6 +234,7 @@ impl Transcriber {
 
 /// Loads the model unless this one is loaded already.
 fn load_into(slot: &mut Option<Loaded>, model_path: &Path) -> Result<(), String> {
+    crate::voice::cpu::check()?;
     if slot.as_ref().is_none_or(|l| l.path != model_path) {
         match WhisperContext::new_with_params(model_path, WhisperContextParameters::default()) {
             Ok(ctx) => {

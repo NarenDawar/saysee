@@ -1,6 +1,14 @@
+# whisper-rs-sys passes CMAKE_* and GGML_* variables through to CMake.
+[env]
 # On MSVC, the cmake crate replaces CMake's release flags and drops /O2, so
 # whisper.cpp would be built unoptimised and take minutes per dictation.
-# whisper-rs-sys passes CMAKE_* variables through to CMake.
-[env]
-CMAKE_C_FLAGS_RELEASE = "/MD /O2 /Ob2 /DNDEBUG"
-CMAKE_CXX_FLAGS_RELEASE = "/MD /O2 /Ob2 /DNDEBUG /EHsc"
+# /MT matches crt-static below.
+CMAKE_C_FLAGS_RELEASE = "/MT /O2 /Ob2 /DNDEBUG"
+CMAKE_CXX_FLAGS_RELEASE = "/MT /O2 /Ob2 /DNDEBUG /EHsc"
+# Don't tune for the build machine: the installer has to run on other PCs.
+# This gives an AVX2 build; voice/cpu.rs checks for it at run time.
+GGML_NATIVE = "OFF"
+
+# Link the C++ runtime in, so a clean Windows PC needs no redistributable.
+[target.x86_64-pc-windows-msvc]
+rustflags = ["-C", "target-feature=+crt-static"]
