@@ -70,7 +70,19 @@
         <p class="note">In development. There’s no installer yet.</p>
       </section>
 
-      <figure class="demo"><!-- DEMO --></figure>
+      <figure class="demo">
+        <div class="window">
+          <pre class="code" tabindex="0" role="group" aria-label="Example code on screen">async function <mark>loadInvoice</mark>(id) {
+  const user = await <mark>getUserById</mark>(id);
+  return <mark>renderInvoice</mark>(user, <mark>taxRate</mark>);</pre>
+          <p class="compose">The <mark>getUserById</mark> call fails when the id is empty.<span class="caret" aria-hidden="true"></span></p>
+        </div>
+        <div class="pill">
+          <span class="bars" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i></span>
+          <span class="pill-text">“the get user by id call fails when the id is empty”</span>
+        </div>
+        <figcaption>An example. Highlighted words are what Saysee reads from the window; the dark pill is what you say.</figcaption>
+      </figure>
 
       <section class="how" id="how">
         <h2>It listens and looks at the same time</h2>
